@@ -1,0 +1,86 @@
+Сборка образа на macOS ARM64, QEMU/HVF
+
+$ packer version
+Packer v1.14.2
+
+$ packer validate -syntax-only .
+Syntax-only check passed. Everything looks okay.
+
+$ packer build -color=false -var "ubuntu_image=$PWD/.work/ubuntu-24.04-server-cloudimg-arm64.img" -var "ubuntu_checksum=sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e" .
+(Фрагмент вывода от подключения к сборочной ВМ до регистрации артефакта.)
+==> qemu.flask: Connected to SSH!
+==> qemu.flask: Provisioning with Ansible...
+==> qemu.flask: Not using Proxy adapter for Ansible run:
+==> qemu.flask: 	Using ssh keys from Packer communicator...
+==> qemu.flask:
+==> qemu.flask: PLAY [Подготовить образ Ubuntu с Flask и Nginx] ********************************
+==> qemu.flask:
+==> qemu.flask: TASK [Дождаться завершения первого запуска cloud-init] *************************
+==> qemu.flask: ok: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Установить Python, Flask, Gunicorn и Nginx] ****************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Создать каталог приложения] ********************************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Скопировать приложение] ************************************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Установить unit Gunicorn] **********************************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Скопировать конфигурацию Nginx] ****************************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Убрать стандартный сайт Nginx] *****************************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Подключить конфигурацию Flask в Nginx] *********************
+==> qemu.flask: changed: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Проверить синтаксис Nginx] *********************************
+==> qemu.flask: ok: [default]
+==> qemu.flask:
+==> qemu.flask: TASK [flask_image : Оставить запуск служб второму playbook] ********************
+==> qemu.flask: ok: [default] => (item=flask-lab13)
+==> qemu.flask: changed: [default] => (item=nginx)
+==> qemu.flask:
+==> qemu.flask: PLAY RECAP *********************************************************************
+==> qemu.flask: default                    : ok=10   changed=8    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+==> qemu.flask:
+==> qemu.flask: Gracefully halting virtual machine...
+==> qemu.flask: Converting hard drive...
+Build 'qemu.flask' finished after 1 minute 34 seconds.
+
+==> Wait completed after 1 minute 34 seconds
+
+==> Builds finished. The artifacts of successful builds are:
+--> qemu.flask: VM files in directory: .work/image
+
+$ qemu-img info .work/image/flask-nginx-ubuntu-arm64.qcow2
+image: .work/image/flask-nginx-ubuntu-arm64.qcow2
+file format: qcow2
+virtual size: 8 GiB (8589934592 bytes)
+disk size: 2.51 GiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: .work/image/flask-nginx-ubuntu-arm64.qcow2
+    protocol type: file
+    file length: 2.5 GiB (2679701504 bytes)
+    disk size: 2.51 GiB
+
+$ qemu-img check .work/image/flask-nginx-ubuntu-arm64.qcow2
+No errors were found on the image.
+40872/131072 = 31.18% allocated, 0.00% fragmented, 0.00% compressed clusters
+Image end offset: 2679701504
+
+$ shasum -a 256 .work/image/flask-nginx-ubuntu-arm64.qcow2
+b1db06268e02dc496ecc557c82d2dac9e70205eeaf2043b9d0f9d95cd07a3f8f  .work/image/flask-nginx-ubuntu-arm64.qcow2

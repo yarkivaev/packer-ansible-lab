@@ -1,0 +1,49 @@
+$ ansible-playbook playbooks/verify-reboot.yml
+PLAY [Проверить автозапуск после перезагрузки ВМ] ******************************
+
+TASK [Прочитать ID текущей загрузки] *******************************************
+ok: [flask-lab13]
+
+TASK [Перезагрузить ВМ и дождаться SSH] ****************************************
+changed: [flask-lab13]
+
+TASK [Прочитать ID новой загрузки] *********************************************
+ok: [flask-lab13]
+
+TASK [Подтвердить смену ID загрузки] *******************************************
+ok: [flask-lab13] => {
+    "changed": false,
+    "msg": "Boot ID изменился с 43c40b3a-ab79-4022-b024-c1cad8022f12 на babbd6de-2f9f-4671-b194-f32c913a0f61."
+}
+
+TASK [Проверить автозапуск служб] **********************************************
+ok: [flask-lab13]
+
+TASK [Проверить активность служб после перезагрузки] ***************************
+ok: [flask-lab13]
+
+TASK [Получить страницу через локальный проброс на порт 80 ВМ] *****************
+ok: [flask-lab13 -> controller]
+
+TASK [Проверить ответ Flask на /healthz] ***************************************
+ok: [flask-lab13 -> controller]
+
+TASK [Подтвердить ответ Nginx и содержимое Flask] ******************************
+ok: [flask-lab13] => {
+    "changed": false,
+    "msg": "HTTP 200 от nginx/1.24.0 (Ubuntu), Flask вернул {'lab': 13, 'status': 'ok'}."
+}
+
+PLAY RECAP *********************************************************************
+flask-lab13                : ok=9    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+
+$ ansible lab_vm -b -m ansible.builtin.command -a 'ss -ltn'
+flask-lab13 | CHANGED | rc=0 >>
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      4096      127.0.0.54:53        0.0.0.0:*
+LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*
+LISTEN 0      4096   127.0.0.53%lo:53        0.0.0.0:*
+LISTEN 0      2048       127.0.0.1:8000      0.0.0.0:*
+LISTEN 0      4096            [::]:22           [::]:*
+LISTEN 0      511             [::]:80           [::]:*

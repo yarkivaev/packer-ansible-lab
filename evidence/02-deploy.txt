@@ -1,0 +1,104 @@
+$ ansible-playbook playbooks/deploy.yml -e "lab_image=$PWD/.work/image/flask-nginx-ubuntu-arm64.qcow2"
+PLAY [Создать или использовать существующую виртуальную машину QEMU] ***********
+
+TASK [Подготовить диск из образа Packer и запустить ВМ] ************************
+changed: [controller]
+
+TASK [Зафиксировать происхождение диска и PID виртуальной машины] **************
+ok: [controller] => {
+    "msg": {
+        "backing_image": "$PWD/.work/image/flask-nginx-ubuntu-arm64.qcow2",
+        "changed": true,
+        "disk": "$PWD/.work/vm/disk.qcow2",
+        "pid": 45477,
+        "vm": "flask-lab13"
+    }
+}
+
+PLAY [Запустить сервисы из готового образа] ************************************
+
+TASK [Дождаться подключения по SSH] ********************************************
+ok: [flask-lab13]
+
+TASK [Дождаться завершения первого запуска cloud-init] *************************
+ok: [flask-lab13]
+
+TASK [Включить автозапуск и запустить службы] **********************************
+changed: [flask-lab13] => (item=flask-lab13)
+changed: [flask-lab13] => (item=nginx)
+
+TASK [Получить страницу через локальный проброс на порт 80 ВМ] *****************
+ok: [flask-lab13 -> controller]
+
+TASK [Проверить ответ Flask на /healthz] ***************************************
+ok: [flask-lab13 -> controller]
+
+TASK [Подтвердить ответ Nginx и содержимое Flask] ******************************
+ok: [flask-lab13] => {
+    "changed": false,
+    "msg": "HTTP 200 от nginx/1.24.0 (Ubuntu), Flask вернул {'lab': 13, 'status': 'ok'}."
+}
+
+PLAY RECAP *********************************************************************
+controller                 : ok=2    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+flask-lab13                : ok=6    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+
+$ curl --noproxy '*' -fsSi http://127.0.0.1:18113/
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Sat, 12 Dec 2026 17:27:54 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 263
+Connection: keep-alive
+
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Практическая работа № 13</title></head>
+<body>
+  <h1>Flask и Nginx</h1>
+  <p>Практическая работа № 13</p>
+  <p>Yaroslav Kivaev, PRVIS</p>
+</body>
+</html>
+
+$ curl --noproxy '*' -fsS http://127.0.0.1:18113/healthz
+{"lab":13,"status":"ok"}
+
+$ qemu-img info --force-share --backing-chain .work/vm/disk.qcow2
+image: .work/vm/disk.qcow2
+file format: qcow2
+virtual size: 8 GiB (8589934592 bytes)
+disk size: 12.1 MiB
+cluster_size: 65536
+backing file: $PWD/.work/image/flask-nginx-ubuntu-arm64.qcow2
+backing file format: qcow2
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: .work/vm/disk.qcow2
+    protocol type: file
+    file length: 11.2 MiB (11796480 bytes)
+    disk size: 12.1 MiB
+
+image: $PWD/.work/image/flask-nginx-ubuntu-arm64.qcow2
+file format: qcow2
+virtual size: 8 GiB (8589934592 bytes)
+disk size: 2.51 GiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: $PWD/.work/image/flask-nginx-ubuntu-arm64.qcow2
+    protocol type: file
+    file length: 2.5 GiB (2679701504 bytes)
+    disk size: 2.51 GiB

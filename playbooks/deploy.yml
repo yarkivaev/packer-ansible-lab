@@ -1,0 +1,54 @@
+---
+- name: Создать или использовать существующую виртуальную машину QEMU
+  hosts: controller
+  gather_facts: false
+  tasks:
+    - name: Подготовить диск из образа Packer и запустить ВМ
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ lab_project_dir }}/tools/qemu-vm.py"
+          - ensure
+          - --image
+          - "{{ lab_image }}"
+          - --state
+          - "{{ lab_state_dir }}"
+          - --key
+          - "{{ lab_demo_key }}.pub"
+          - --firmware
+          - "{{ lab_firmware_dir }}"
+          - --ssh-port
+          - "{{ lab_ssh_port | string }}"
+          - --http-port
+          - "{{ lab_http_port | string }}"
+      register: vm
+      changed_when: (vm.stdout | from_json).changed
+
+    - name: Зафиксировать происхождение диска и PID виртуальной машины
+      ansible.builtin.debug:
+        msg: "{{ vm.stdout | from_json }}"
+
+- name: Запустить сервисы из готового образа
+  hosts: lab_vm
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Дождаться подключения по SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+    - name: Дождаться завершения первого запуска cloud-init
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+
+    - name: Включить автозапуск и запустить службы
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop:
+        - flask-lab13
+        - nginx
+
+    - name: Проверить приложение по HTTP
+      ansible.builtin.import_tasks: verify-http.yml

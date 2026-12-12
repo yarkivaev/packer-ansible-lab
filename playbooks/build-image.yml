@@ -1,0 +1,11 @@
+---
+- name: Подготовить образ Ubuntu с Flask и Nginx
+  hosts: all
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Дождаться завершения первого запуска cloud-init
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+  roles:
+    - flask_image

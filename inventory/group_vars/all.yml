@@ -1,0 +1,9 @@
+---
+lab_project_dir: "{{ inventory_dir | dirname }}"
+lab_image: "{{ lab_project_dir }}/.work/image/flask-nginx-ubuntu-arm64.qcow2"
+lab_state_dir: "{{ lab_project_dir }}/.work/vm"
+lab_demo_key: "{{ lab_project_dir }}/.work/keys/demo"
+lab_firmware_dir: /opt/homebrew/share/qemu
+lab_ssh_port: 22113
+lab_http_port: 18113
+lab_url: "http://127.0.0.1:{{ lab_http_port }}"

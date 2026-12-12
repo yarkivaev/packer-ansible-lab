@@ -1,0 +1,44 @@
+$ ansible-playbook playbooks/deploy.yml -e "lab_image=$PWD/.work/image/flask-nginx-ubuntu-arm64.qcow2"
+PLAY [Создать или использовать существующую виртуальную машину QEMU] ***********
+
+TASK [Подготовить диск из образа Packer и запустить ВМ] ************************
+ok: [controller]
+
+TASK [Зафиксировать происхождение диска и PID виртуальной машины] **************
+ok: [controller] => {
+    "msg": {
+        "backing_image": "$PWD/.work/image/flask-nginx-ubuntu-arm64.qcow2",
+        "changed": false,
+        "disk": "$PWD/.work/vm/disk.qcow2",
+        "pid": 45477,
+        "vm": "flask-lab13"
+    }
+}
+
+PLAY [Запустить сервисы из готового образа] ************************************
+
+TASK [Дождаться подключения по SSH] ********************************************
+ok: [flask-lab13]
+
+TASK [Дождаться завершения первого запуска cloud-init] *************************
+ok: [flask-lab13]
+
+TASK [Включить автозапуск и запустить службы] **********************************
+ok: [flask-lab13] => (item=flask-lab13)
+ok: [flask-lab13] => (item=nginx)
+
+TASK [Получить страницу через локальный проброс на порт 80 ВМ] *****************
+ok: [flask-lab13 -> controller]
+
+TASK [Проверить ответ Flask на /healthz] ***************************************
+ok: [flask-lab13 -> controller]
+
+TASK [Подтвердить ответ Nginx и содержимое Flask] ******************************
+ok: [flask-lab13] => {
+    "changed": false,
+    "msg": "HTTP 200 от nginx/1.24.0 (Ubuntu), Flask вернул {'lab': 13, 'status': 'ok'}."
+}
+
+PLAY RECAP *********************************************************************
+controller                 : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+flask-lab13                : ok=6    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0

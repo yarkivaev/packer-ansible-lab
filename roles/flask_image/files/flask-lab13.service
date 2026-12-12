@@ -1,0 +1,15 @@
+[Unit]
+Description=Lab 13 Flask application
+After=network.target
+
+[Service]
+Type=exec
+DynamicUser=true
+WorkingDirectory=/opt/flask-lab13
+ExecStart=/usr/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 app:app
+Restart=on-failure
+Environment=PYTHONDONTWRITEBYTECODE=1
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

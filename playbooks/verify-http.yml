@@ -1,0 +1,32 @@
+---
+- name: Получить страницу через локальный проброс на порт 80 ВМ
+  ansible.builtin.uri:
+    url: "{{ lab_url }}/"
+    use_proxy: false
+    return_content: true
+    status_code: 200
+  delegate_to: controller
+  become: false
+  register: page
+  until: page.status == 200
+  retries: 12
+  delay: 2
+
+- name: Проверить ответ Flask на /healthz
+  ansible.builtin.uri:
+    url: "{{ lab_url }}/healthz"
+    use_proxy: false
+    return_content: true
+    status_code: 200
+  delegate_to: controller
+  become: false
+  register: health
+
+- name: Подтвердить ответ Nginx и содержимое Flask
+  ansible.builtin.assert:
+    that:
+      - "'Yaroslav Kivaev, PRVIS' in page.content"
+      - page.server is search('^nginx')
+      - health.json.status == 'ok'
+      - health.json.lab == 13
+    success_msg: "HTTP {{ page.status }} от {{ page.server }}, Flask вернул {{ health.json }}."

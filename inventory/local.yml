@@ -1,0 +1,19 @@
+---
+all:
+  hosts:
+    controller:
+      ansible_connection: local
+      ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  children:
+    lab_vm:
+      hosts:
+        flask-lab13:
+          ansible_host: 127.0.0.1
+          ansible_port: "{{ lab_ssh_port }}"
+          ansible_user: ubuntu
+          ansible_python_interpreter: /usr/bin/python3
+          ansible_ssh_private_key_file: "{{ lab_demo_key }}"
+          ansible_ssh_common_args: >-
+            -o StrictHostKeyChecking=accept-new
+            -o UserKnownHostsFile={{ (lab_state_dir ~ '/known_hosts') | quote }}
+            -o IdentitiesOnly=yes

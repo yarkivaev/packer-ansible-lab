@@ -1,0 +1,69 @@
+---
+- name: Установить Python, Flask, Gunicorn и Nginx
+  ansible.builtin.apt:
+    name:
+      - python3
+      - python3-flask
+      - gunicorn
+      - nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    policy_rc_d: 101
+
+- name: Создать каталог приложения
+  ansible.builtin.file:
+    path: /opt/flask-lab13
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Скопировать приложение
+  ansible.builtin.copy:
+    src: app.py
+    dest: /opt/flask-lab13/app.py
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Установить unit Gunicorn
+  ansible.builtin.copy:
+    src: flask-lab13.service
+    dest: /etc/systemd/system/flask-lab13.service
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Скопировать конфигурацию Nginx
+  ansible.builtin.copy:
+    src: flask-lab13.nginx.conf
+    dest: /etc/nginx/sites-available/flask-lab13
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Убрать стандартный сайт Nginx
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: Подключить конфигурацию Flask в Nginx
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/flask-lab13
+    dest: /etc/nginx/sites-enabled/flask-lab13
+    state: link
+
+- name: Проверить синтаксис Nginx
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Оставить запуск служб второму playbook
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+    daemon_reload: true
+  loop:
+    - flask-lab13
+    - nginx

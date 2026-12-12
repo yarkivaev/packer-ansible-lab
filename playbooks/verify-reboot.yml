@@ -1,0 +1,42 @@
+---
+- name: Проверить автозапуск после перезагрузки ВМ
+  hosts: lab_vm
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Прочитать ID текущей загрузки
+      ansible.builtin.command: cat /proc/sys/kernel/random/boot_id
+      register: boot_before
+      changed_when: false
+
+    - name: Перезагрузить ВМ и дождаться SSH
+      ansible.builtin.reboot:
+        reboot_timeout: 180
+
+    - name: Прочитать ID новой загрузки
+      ansible.builtin.command: cat /proc/sys/kernel/random/boot_id
+      register: boot_after
+      changed_when: false
+
+    - name: Подтвердить смену ID загрузки
+      ansible.builtin.assert:
+        that:
+          - boot_before.stdout != boot_after.stdout
+        success_msg: "Boot ID изменился с {{ boot_before.stdout }} на {{ boot_after.stdout }}."
+
+    - name: Проверить автозапуск служб
+      ansible.builtin.command:
+        argv: [systemctl, is-enabled, flask-lab13, nginx]
+      register: enabled
+      changed_when: false
+      failed_when: enabled.rc != 0 or enabled.stdout_lines != ['enabled', 'enabled']
+
+    - name: Проверить активность служб после перезагрузки
+      ansible.builtin.command:
+        argv: [systemctl, is-active, flask-lab13, nginx]
+      register: active
+      changed_when: false
+      failed_when: active.rc != 0 or active.stdout_lines != ['active', 'active']
+
+    - name: Проверить приложение по HTTP
+      ansible.builtin.import_tasks: verify-http.yml
